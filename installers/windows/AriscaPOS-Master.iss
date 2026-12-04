@@ -56,8 +56,8 @@ Name: "firewallrule"; Description: "Buka Port Firewall 8080 (Jaringan Lokal / LA
 Name: "autostartsync"; Description: "Jalankan Server Sync otomatis saat Windows menyala"; GroupDescription: "Server Sinkronisasi LAN:"; Components: syncserver; Flags: unchecked
 
 [Files]
-; 1. Binary utama Arisca POS
-Source: "..\..\target\release\{#AppExeName}"; DestDir: "{app}"; Flags: ignoreversion; Components: app
+; 1. Binary utama Arisca POS (Cargo outputs kasmini-pos.exe, installed as Arisca POS.exe)
+Source: "..\..\target\release\kasmini-pos.exe"; DestDir: "{app}"; DestName: "{#AppExeName}"; Flags: ignoreversion; Components: app
 Source: "..\..\src-tauri\icons\icon.ico"; DestDir: "{app}"; Flags: ignoreversion; Components: app
 
 ; 2. Runtime Dependencies (dibundel di folder deps\)
