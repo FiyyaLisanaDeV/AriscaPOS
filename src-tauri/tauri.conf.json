@@ -36,7 +36,7 @@
     ],
     "windows": {
       "wix": {
-        "language": "id-ID"
+        "language": "en-US"
       }
     },
     "android": {
