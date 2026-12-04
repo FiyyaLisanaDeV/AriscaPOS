@@ -1,0 +1,10 @@
+[package]
+name = "module_finance"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+core_domain = { path = "../core_domain" }
+shared_audit = { path = "../shared_audit" }
+serde = { workspace = true }
+serde_json = { workspace = true }

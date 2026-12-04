@@ -1,0 +1,19 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Default core permissions for Arisca POS across desktop and mobile.",
+  "platforms": ["linux", "macOS", "windows", "android", "iOS"],
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "os:default",
+    "dialog:default",
+    "fs:default",
+    "thermal-printer:default",
+    "allow-pos-core",
+    "allow-sales-module",
+    "allow-stock-module",
+    "allow-finance-readonly",
+    "allow-owner-superuser"
+  ]
+}

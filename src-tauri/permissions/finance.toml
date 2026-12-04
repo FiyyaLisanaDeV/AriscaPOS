@@ -1,0 +1,7 @@
+[[permission]]
+identifier = "allow-finance-readonly"
+description = "Strictly Read-Only commands for Module Finance (Admin Keuangan & Owner)"
+commands.allow = [
+  "finance_readonly_snapshot",
+  "finance_list_reconciliations"
+]

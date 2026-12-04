@@ -1,0 +1,37 @@
+# Rust
+/target
+Cargo.lock
+**/*.rs.bk
+
+# Node / pnpm
+node_modules/
+dist/
+.vite/
+*.local
+
+# Tauri Android/iOS build outputs
+src-tauri/gen/android/app/build/
+src-tauri/gen/android/app/src/main/assets/
+src-tauri/gen/android/app/src/main/jniLibs/
+src-tauri/gen/android/.gradle/
+src-tauri/gen/android/.idea/
+src-tauri/gen/android/local.properties
+keystore.properties
+*.keystore
+*.jks
+dist-android/
+
+# SQLite local dev databases
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+
+# Secrets & Tokens
+Github Fine Grained token.txt
+*token*.txt
+*.secret
+
+# OS
+.DS_Store
+Thumbs.db

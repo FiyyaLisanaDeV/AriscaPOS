@@ -1,0 +1,7 @@
+[[permission]]
+identifier = "allow-stock-module"
+description = "Commands for Module Stock (Admin Gudang/Stok & Owner)"
+commands.allow = [
+  "stock_adjust_reasoned",
+  "stock_apply_costing"
+]

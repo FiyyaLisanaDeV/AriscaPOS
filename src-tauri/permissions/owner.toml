@@ -1,0 +1,19 @@
+[[permission]]
+identifier = "allow-owner-superuser"
+description = "Exclusive Superuser commands for Owner (Dynamic Costing Engine, Approvals, Audit Verifier, Anomalies)"
+commands.allow = [
+  "owner_list_costing_rules",
+  "owner_upsert_costing_rule",
+  "owner_delete_costing_rule",
+  "owner_simulate_costing",
+  "owner_bulk_reprice",
+  "owner_list_approvals",
+  "owner_resolve_approval_remote",
+  "owner_list_audit_logs",
+  "owner_verify_audit_chain",
+  "owner_list_anomalies",
+  "owner_run_anomaly_scan",
+  "owner_resolve_anomaly",
+  "owner_list_enterprise_users",
+  "owner_create_enterprise_user"
+]

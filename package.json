@@ -1,0 +1,20 @@
+{
+  "name": "kasmini-pos-monorepo",
+  "private": true,
+  "version": "2.5.0",
+  "scripts": {
+    "dev:web": "pnpm --filter @kasmini/web dev",
+    "build:web": "pnpm --filter @kasmini/web build",
+    "test:web": "pnpm --filter @kasmini/web test",
+    "test:rust": "cargo test --workspace",
+    "dev:sync": "cargo run -p pos-sync-server",
+    "tauri": "tauri",
+    "dev:desktop": "tauri dev",
+    "build:desktop": "tauri build",
+    "dev:android": "tauri android dev",
+    "build:android": "tauri android build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.0"
+  }
+}

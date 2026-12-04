@@ -1,0 +1,13 @@
+[package]
+name = "shared_audit"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+core_domain = { path = "../core_domain" }
+sha2 = { workspace = true }
+hex = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+ulid = { workspace = true }
+jiff = { workspace = true }

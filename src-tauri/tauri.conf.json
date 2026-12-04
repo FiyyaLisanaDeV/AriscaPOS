@@ -1,0 +1,45 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Arisca POS",
+  "version": "2.5.0",
+  "identifier": "com.ariscaplastik.kasmini.pos",
+  "build": {
+    "beforeDevCommand": "pnpm --filter @kasmini/web dev",
+    "devUrl": "http://localhost:5173",
+    "beforeBuildCommand": "pnpm --filter @kasmini/web build",
+    "frontendDist": "../apps/web/dist"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "title": "Arisca POS — ARISCA PLASTIK",
+        "width": 1280,
+        "height": 840,
+        "minWidth": 380,
+        "minHeight": 640,
+        "resizable": true
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self' ipc: http://ipc.localhost https://ipc.localhost; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost https://ipc.localhost https: http://127.0.0.1:* http://localhost:* http://192.168.*:* http://10.*:*;"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/icon.png"
+    ],
+    "windows": {
+      "wix": {
+        "language": "id-ID"
+      }
+    },
+    "android": {
+      "minSdkVersion": 24
+    }
+  }
+}

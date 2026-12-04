@@ -1,0 +1,28 @@
+[package]
+name = "infra_sqlite"
+version.workspace = true
+edition.workspace = true
+
+[features]
+default = []
+# Enable AES-256 at-rest SQLCipher encryption for production .msi / .apk builds
+encryption = ["rusqlite/bundled-sqlcipher"]
+
+[dependencies]
+core_domain = { path = "../core_domain" }
+shared_audit = { path = "../shared_audit" }
+rusqlite = { workspace = true }
+r2d2 = { workspace = true }
+r2d2_sqlite = { workspace = true }
+argon2 = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+ulid = { workspace = true }
+jiff = { workspace = true }
+
+[dev-dependencies]
+module_sales = { path = "../module_sales" }
+module_stock = { path = "../module_stock" }
+module_finance = { path = "../module_finance" }
+module_owner = { path = "../module_owner" }
+tempfile = "3.20"

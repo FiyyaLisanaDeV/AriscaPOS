@@ -1,0 +1,12 @@
+[[permission]]
+identifier = "allow-sales-module"
+description = "Commands for Module Sales (Kasir & Owner)"
+commands.allow = [
+  "sales_open_shift",
+  "sales_get_open_shift",
+  "sales_blind_close_shift",
+  "sales_check_interception",
+  "sales_request_void",
+  "sales_log_no_sale",
+  "approve_with_owner_pin"
+]
