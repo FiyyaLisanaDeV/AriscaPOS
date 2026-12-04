@@ -20,6 +20,8 @@ keystore.properties
 *.keystore
 *.jks
 dist-android/
+dist-windows/
+installers/windows/deps/
 
 # SQLite local dev databases
 *.db
