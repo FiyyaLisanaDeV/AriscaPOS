@@ -655,21 +655,21 @@ export function ReportsPage() {
                   {lbl}
                 </button>
               ))}
-              <input
+              <label className="inline-flex items-center gap-1.5"><span className="text-[11px] font-bold text-gray-500">Dari</span><input
                 type="date"
                 aria-label="Tanggal mulai"
                 value={dateFrom}
                 onChange={(e) => setDateFrom(e.target.value)}
                 className="rounded-xl border border-gray-200 bg-white px-2.5 py-1 text-xs font-bold"
-              />
+              /></label>
               <span className="text-xs text-gray-400">s/d</span>
-              <input
+              <label className="inline-flex items-center gap-1.5"><span className="text-[11px] font-bold text-gray-500">Sampai</span><input
                 type="date"
                 aria-label="Tanggal akhir"
                 value={dateTo}
                 onChange={(e) => setDateTo(e.target.value)}
                 className="rounded-xl border border-gray-200 bg-white px-2.5 py-1 text-xs font-bold"
-              />
+              /></label>
             </div>
           </div>
 

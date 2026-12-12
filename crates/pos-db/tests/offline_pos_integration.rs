@@ -249,3 +249,185 @@ fn production_hardening_shift_split_pay_discount_cap_tax_and_reset() {
     let remaining_prods = db.list_products(&owner_ctx, &ProductQuery::default()).unwrap();
     assert!(remaining_prods.is_empty());
 }
+
+#[test]
+fn dev_account_and_log_center_diagnostics_isolation_and_health_check() {
+    use pos_core::DomainError;
+    use pos_core::models::{DiagnosticLogInput, DiagnosticLogQuery};
+    use pos_core::rbac::Role;
+
+    let db = Database::open_in_memory().unwrap();
+
+    // 1. DEV account exists & can log in by password and PIN
+    let (_, dev_ctx) = db.login_with_password("dev", "dev12345").unwrap();
+    assert_eq!(dev_ctx.role, Role::Dev);
+    let (_, dev_pin_ctx) = db.login_with_pin("999999").unwrap();
+    assert_eq!(dev_pin_ctx.role, Role::Dev);
+
+    let (_, owner_ctx) = db.login_with_password("owner", "owner123").unwrap();
+    let (_, kasir_ctx) = db.login_with_password("kasir", "kasir123").unwrap();
+
+    // 2. list_users hides DEV from OWNER, but DEV can see it
+    let owner_visible_users = db.list_users(&owner_ctx).unwrap();
+    assert!(owner_visible_users.iter().all(|u| u.role != Role::Dev && u.username != "dev"));
+    let dev_visible_users = db.list_users(&dev_ctx).unwrap();
+    assert!(dev_visible_users.iter().any(|u| u.role == Role::Dev && u.username == "dev"));
+
+    // 3. ViewDiagnostics forbids OWNER and KASIR
+    assert!(matches!(
+        db.list_diagnostic_logs(&owner_ctx, DiagnosticLogQuery::default()),
+        Err(DomainError::Forbidden(_))
+    ));
+    assert!(matches!(
+        db.list_diagnostic_logs(&kasir_ctx, DiagnosticLogQuery::default()),
+        Err(DomainError::Forbidden(_))
+    ));
+    assert!(matches!(
+        db.get_diagnostic_summary(&owner_ctx),
+        Err(DomainError::Forbidden(_))
+    ));
+    assert!(matches!(
+        db.clear_diagnostic_logs(&owner_ctx),
+        Err(DomainError::Forbidden(_))
+    ));
+    assert!(matches!(
+        db.run_backend_health_check(&owner_ctx),
+        Err(DomainError::Forbidden(_))
+    ));
+
+    // 4. Append, query, filter, summarize, and clear diagnostic logs
+    let entries = vec![
+        DiagnosticLogInput {
+            id: None,
+            trace_id: "trace-1".into(),
+            timestamp: Some("2026-12-12T10:00:00Z".into()),
+            level: "INFO".into(),
+            layer: "IPC_CORE".into(),
+            action_name: "create_transaction".into(),
+            ui_route: "/pos".into(),
+            user_id: Some(kasir_ctx.user_id.clone()),
+            user_role: Some("KASIR".into()),
+            duration_ms: 42,
+            status_code: "OK".into(),
+            request_json: "{}".into(),
+            response_json: "{}".into(),
+            anomaly_detail: None,
+        },
+        DiagnosticLogInput {
+            id: None,
+            trace_id: "trace-2".into(),
+            timestamp: Some("2026-12-12T10:01:00Z".into()),
+            level: "ERROR".into(),
+            layer: "SYNC_WORKER".into(),
+            action_name: "SYNC_PUSH_HTTP_ERROR".into(),
+            ui_route: "/sync".into(),
+            user_id: None,
+            user_role: None,
+            duration_ms: 850,
+            status_code: "HTTP_500".into(),
+            request_json: "{}".into(),
+            response_json: "{}".into(),
+            anomaly_detail: Some("Server sync push returned HTTP 500".into()),
+        },
+        DiagnosticLogInput {
+            id: None,
+            trace_id: "trace-3".into(),
+            timestamp: Some("2026-12-12T10:02:00Z".into()),
+            level: "MISMATCH".into(),
+            layer: "WEB_OFFLINE".into(),
+            action_name: "FALLBACK_LOCAL".into(),
+            ui_route: "/stock".into(),
+            user_id: Some(owner_ctx.user_id.clone()),
+            user_role: Some("OWNER".into()),
+            duration_ms: 120,
+            status_code: "FALLBACK_LOCAL".into(),
+            request_json: "{}".into(),
+            response_json: "{}".into(),
+            anomaly_detail: Some("IPC fallback triggered".into()),
+        },
+    ];
+    let inserted = db.append_diagnostic_logs(&dev_ctx.store_id, &entries).unwrap();
+    assert_eq!(inserted, 3);
+
+    let all_logs = db
+        .list_diagnostic_logs(&dev_ctx, DiagnosticLogQuery::default())
+        .unwrap();
+    assert_eq!(all_logs.len(), 3);
+
+    let only_anomalies = db
+        .list_diagnostic_logs(
+            &dev_ctx,
+            DiagnosticLogQuery {
+                only_anomalies: Some(true),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+    assert_eq!(only_anomalies.len(), 2);
+
+    let only_slow = db
+        .list_diagnostic_logs(
+            &dev_ctx,
+            DiagnosticLogQuery {
+                only_slow: Some(true),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+    assert_eq!(only_slow.len(), 1);
+    assert_eq!(only_slow[0].trace_id, "trace-2");
+
+    let search_sync = db
+        .list_diagnostic_logs(
+            &dev_ctx,
+            DiagnosticLogQuery {
+                layer: Some("SYNC_WORKER".into()),
+                search: Some("HTTP 500".into()),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+    assert_eq!(search_sync.len(), 1);
+
+    let summary = db.get_diagnostic_summary(&dev_ctx).unwrap();
+    assert_eq!(summary.total_logs, 3);
+    assert_eq!(summary.error_count, 1);
+    assert_eq!(summary.mismatch_count, 1);
+    assert_eq!(summary.fallback_count, 1);
+    assert_eq!(summary.slow_op_count, 1);
+
+    db.clear_diagnostic_logs(&dev_ctx).unwrap();
+    let after_clear = db
+        .list_diagnostic_logs(&dev_ctx, DiagnosticLogQuery::default())
+        .unwrap();
+    assert_eq!(after_clear.len(), 1);
+    assert_eq!(after_clear[0].action_name, "DIAGNOSTIC_LOGS_CLEARED");
+
+    // 5. Health check catches an injected variant stock mismatch
+    {
+        let conn = db.conn().unwrap();
+        conn.execute(
+            "INSERT INTO products (id, store_id, name, unit, has_variants, track_stock, stock_qty, min_stock_alert, cost_price, sell_price, is_favorite, updated_hlc, created_at, updated_at)
+             VALUES ('01JPOSVARPROD000000000001', ?1, 'Produk Varian Mismatch', 'pcs', 1, 1, 99.0, 5, 1000, 2000, 0, '0', '2026-12-12T10:00:00Z', '2026-12-12T10:00:00Z')",
+            rusqlite::params![dev_ctx.store_id],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO product_variants (id, product_id, variant_name, unit, stock_qty, cost_price, sell_price, updated_hlc, created_at, updated_at)
+             VALUES ('01JPOSVARITEM000000000001', '01JPOSVARPROD000000000001', 'Merah', 'pcs', 10.0, 1000, 2000, '0', '2026-12-12T10:00:00Z', '2026-12-12T10:00:00Z')",
+            [],
+        )
+        .unwrap();
+    }
+
+    let health = db.run_backend_health_check(&dev_ctx).unwrap();
+    assert!(!health.all_passed);
+    assert_eq!(health.items.len(), 8);
+    let variant_check = health
+        .items
+        .iter()
+        .find(|i| i.code == "variant_stock_parity")
+        .unwrap();
+    assert!(!variant_check.passed);
+    assert_eq!(variant_check.severity, "CRITICAL");
+}

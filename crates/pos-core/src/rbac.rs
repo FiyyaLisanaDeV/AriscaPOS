@@ -10,6 +10,7 @@ pub enum Role {
     Kasir,
     AdminStok,
     AdminKeuangan,
+    Dev,
 }
 
 impl Role {
@@ -20,6 +21,7 @@ impl Role {
             Role::Kasir => "KASIR",
             Role::AdminStok => "ADMIN_STOK",
             Role::AdminKeuangan => "ADMIN_KEUANGAN",
+            Role::Dev => "DEV",
         }
     }
 
@@ -30,6 +32,7 @@ impl Role {
             "KASIR" => Ok(Role::Kasir),
             "ADMIN_STOK" => Ok(Role::AdminStok),
             "ADMIN_KEUANGAN" => Ok(Role::AdminKeuangan),
+            "DEV" => Ok(Role::Dev),
             other => Err(DomainError::Validation(format!("Role tidak valid: {other}"))),
         }
     }
@@ -57,6 +60,7 @@ pub enum Permission {
     ManageUsers,
     ManageSettings,
     BackupRestore,
+    ViewDiagnostics,
 }
 
 impl Permission {
@@ -81,6 +85,7 @@ impl Permission {
             Permission::ManageUsers => "manage_users",
             Permission::ManageSettings => "manage_settings",
             Permission::BackupRestore => "backup_restore",
+            Permission::ViewDiagnostics => "view_diagnostics",
         }
     }
 }
@@ -93,7 +98,10 @@ pub fn has_permission(
     overrides: Option<&HashMap<String, bool>>,
     perm: Permission,
 ) -> bool {
-    if role == Role::Owner {
+    if perm == Permission::ViewDiagnostics {
+        return role == Role::Dev;
+    }
+    if role == Role::Dev || role == Role::Owner {
         return true;
     }
 
@@ -153,7 +161,7 @@ pub fn has_permission(
     }
 
     match role {
-        Role::Owner => true,
+        Role::Dev | Role::Owner => true,
         Role::Manager => matches!(
             perm,
             Permission::ViewDashboardAll
@@ -260,5 +268,27 @@ mod tests {
         assert!(has_permission(Role::AdminKeuangan, None, Permission::ExportExcel));
         assert!(!has_permission(Role::AdminKeuangan, None, Permission::Checkout));
         assert!(!has_permission(Role::AdminKeuangan, None, Permission::ManageProducts));
+    }
+
+    #[test]
+    fn view_diagnostics_is_exclusive_to_dev_role() {
+        assert_eq!(Role::from_str_checked("DEV").unwrap(), Role::Dev);
+        assert_eq!(Role::Dev.as_str(), "DEV");
+        assert_eq!(Permission::ViewDiagnostics.key(), "view_diagnostics");
+
+        assert!(has_permission(Role::Dev, None, Permission::ViewDiagnostics));
+        assert!(has_permission(Role::Dev, None, Permission::ViewProfit));
+        assert!(!has_permission(Role::Owner, None, Permission::ViewDiagnostics));
+        assert!(!has_permission(Role::Kasir, None, Permission::ViewDiagnostics));
+        assert!(!has_permission(Role::AdminStok, None, Permission::ViewDiagnostics));
+        assert!(!has_permission(Role::AdminKeuangan, None, Permission::ViewDiagnostics));
+
+        let mut override_diag = HashMap::new();
+        override_diag.insert("view_diagnostics".to_string(), true);
+        assert!(!has_permission(
+            Role::Kasir,
+            Some(&override_diag),
+            Permission::ViewDiagnostics
+        ));
     }
 }

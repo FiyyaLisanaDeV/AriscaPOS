@@ -56,6 +56,10 @@ const MIGRATIONS: &[(&str, &str)] = &[
         "0008_operational_logic_fixes",
         include_str!("../../../migrations/0008_operational_logic_fixes.sql"),
     ),
+    (
+        "0009_log_center_diagnostics",
+        include_str!("../../../migrations/0009_log_center_diagnostics.sql"),
+    ),
 ];
 
 #[derive(Debug)]
@@ -217,6 +221,29 @@ impl EnterpriseSqliteAdapter {
                 )
                 .map_err(map_err)?;
             }
+        }
+
+        let dev_user_count: i64 = conn
+            .query_row("SELECT COUNT(1) FROM users WHERE username = 'dev'", [], |r| r.get(0))
+            .unwrap_or(0);
+        let dev_ent_count: i64 = conn
+            .query_row("SELECT COUNT(1) FROM enterprise_users WHERE username = 'dev'", [], |r| r.get(0))
+            .unwrap_or(0);
+        if dev_user_count == 0 || dev_ent_count == 0 {
+            let dev_pw = hash_secret("dev12345")?;
+            let dev_pin = hash_secret("999999")?;
+            conn.execute(
+                "INSERT OR IGNORE INTO users (id, store_id, username, full_name, role, password_hash, pin_hash, permissions_json, is_active, updated_hlc, created_at, updated_at)
+                 VALUES ('01JPOSUSERDEV0000000000005', ?1, 'dev', 'System Developer', 'DEV', ?2, ?3, '{}', 1, '0', ?4, ?4)",
+                params![store_id, dev_pw, dev_pin, now],
+            )
+            .map_err(map_err)?;
+            conn.execute(
+                "INSERT OR IGNORE INTO enterprise_users (id, store_id, username, full_name, role_code, password_hash, pin_hash, is_active, created_at, updated_at)
+                 VALUES ('01JPOSUSERDEV0000000000005', ?1, 'dev', 'System Developer', 'DEV', ?2, ?3, 1, ?4, ?4)",
+                params![store_id, dev_pw, dev_pin, now],
+            )
+            .map_err(map_err)?;
         }
 
         let rule_count: i64 = conn

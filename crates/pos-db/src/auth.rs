@@ -73,6 +73,7 @@ fn map_role_to_enterprise(role: Role) -> &'static str {
         Role::AdminStok | Role::Manager => "ADMIN_STOK",
         Role::AdminKeuangan => "ADMIN_KEUANGAN",
         Role::Kasir => "KASIR",
+        Role::Dev => "DEV",
     }
 }
 
@@ -336,14 +337,18 @@ impl Database {
     pub fn list_users(&self, ctx: &AuthContext) -> DomainResult<Vec<PublicUser>> {
         require_permission(ctx.role, Some(&ctx.permissions), Permission::ManageUsers)?;
         let conn = self.conn()?;
-        let mut stmt = conn
-            .prepare(
-                "SELECT id, store_id, username, full_name, role, permissions_json, is_active, created_at
-                 FROM users
-                 WHERE store_id = ?1
-                 ORDER BY role DESC, full_name ASC",
-            )
-            .map_err(map_db_err)?;
+        let sql = if ctx.role == Role::Dev {
+            "SELECT id, store_id, username, full_name, role, permissions_json, is_active, created_at
+             FROM users
+             WHERE store_id = ?1
+             ORDER BY role DESC, full_name ASC"
+        } else {
+            "SELECT id, store_id, username, full_name, role, permissions_json, is_active, created_at
+             FROM users
+             WHERE store_id = ?1 AND role != 'DEV'
+             ORDER BY role DESC, full_name ASC"
+        };
+        let mut stmt = conn.prepare(sql).map_err(map_db_err)?;
         let rows = stmt
             .query_map(params![ctx.store_id], |r| {
                 let role_str: String = r.get(4)?;

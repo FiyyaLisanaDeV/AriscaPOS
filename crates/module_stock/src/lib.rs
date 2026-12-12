@@ -104,7 +104,7 @@ impl<'a> StockModule<'a> {
         unit: &str,
         cost_price: i64,
     ) -> DomainResult<Option<CostingEvaluation>> {
-        if session.0.role != EnterpriseRole::Owner {
+        if !matches!(session.0.role, EnterpriseRole::Owner | EnterpriseRole::Dev) {
             return Err(DomainError::Unauthorized(
                 "Akses ditolak: Admin Gudang tidak diizinkan menginput atau mengubah Harga Modal & Harga Jual.".into(),
             ));

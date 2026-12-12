@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { logCenter } from '../services/diagnostics/logCenter';
 import { enterpriseApi } from '../services/enterprise/enterpriseApi';
 import { taxApi } from '../services/tax/taxEngine';
 import { posApi } from '../services/transport';
@@ -108,9 +109,13 @@ export const usePosStore = create<PosStoreState>((set, get) => ({
   mobileDrawerOpen: false,
   defaultOwnerWarning: false,
 
-  setUser: (user) => set({ user }),
+  setUser: (user) => {
+    logCenter.setActor(user);
+    set({ user });
+  },
 
   resetSession: () => {
+    logCenter.setActor(null);
     enterpriseApi.resetHydration();
     taxApi.resetHydration();
     set({
@@ -311,6 +316,7 @@ export const usePosStore = create<PosStoreState>((set, get) => ({
   },
 
   showToast: (text, kind = 'success') => {
+    logCenter.notifyUiToast(text, kind);
     const id = Date.now();
     set({ toast: { id, text, kind } });
     setTimeout(() => {

@@ -1,4 +1,4 @@
-import { invoke } from '@tauri-apps/api/core';
+import { logCenter } from '../diagnostics/logCenter';
 import type {
   AnomalyFlag,
   ApprovalRequest,
@@ -289,17 +289,25 @@ class EnterpriseClient {
   async hydrateFromSqlite(): Promise<void> {
     if (!isTauriRuntime() || this.hydrated) return;
     try {
-      const remoteJson = await invoke<string | null>('get_app_kv', { key: ENT_STORAGE_KEY });
+      const remoteJson = await logCenter.tracedInvoke<string | null>(
+        'get_app_kv',
+        { key: ENT_STORAGE_KEY },
+        { layer: 'IPC_ENTERPRISE', fallbackOnError: true },
+      );
       if (remoteJson) {
         if (typeof localStorage !== 'undefined') {
           localStorage.setItem(ENT_STORAGE_KEY, remoteJson);
         }
       } else {
         const local = this.load();
-        await invoke('set_app_kv', {
-          key: ENT_STORAGE_KEY,
-          valueJson: JSON.stringify(local),
-        });
+        await logCenter.tracedInvoke(
+          'set_app_kv',
+          {
+            key: ENT_STORAGE_KEY,
+            valueJson: JSON.stringify(local),
+          },
+          { layer: 'IPC_ENTERPRISE', fallbackOnError: true },
+        );
       }
       this.hydrated = true;
     } catch {
@@ -326,10 +334,16 @@ class EnterpriseClient {
         localStorage.setItem(ENT_STORAGE_KEY, serialized);
       }
       if (isTauriRuntime()) {
-        void invoke('set_app_kv', {
-          key: ENT_STORAGE_KEY,
-          valueJson: serialized,
-        }).catch(() => {});
+        void logCenter
+          .tracedInvoke(
+            'set_app_kv',
+            {
+              key: ENT_STORAGE_KEY,
+              valueJson: serialized,
+            },
+            { layer: 'IPC_ENTERPRISE', fallbackOnError: true },
+          )
+          .catch(() => {});
       }
     } catch {
       // ignore
@@ -380,7 +394,11 @@ class EnterpriseClient {
   async getOpenShift(user: PublicUser): Promise<ShiftReconciliation | null> {
     if (isTauriRuntime()) {
       try {
-        return await invoke<ShiftReconciliation | null>('sales_get_open_shift');
+        return await logCenter.tracedInvoke<ShiftReconciliation | null>(
+          'sales_get_open_shift',
+          undefined,
+          { layer: 'IPC_ENTERPRISE', fallbackOnError: true },
+        );
       } catch {
         // fall through to local
       }
@@ -391,7 +409,11 @@ class EnterpriseClient {
   async openShift(user: PublicUser, openingCash: number): Promise<ShiftReconciliation> {
     if (isTauriRuntime()) {
       try {
-        return await invoke<ShiftReconciliation>('sales_open_shift', { openingCash });
+        return await logCenter.tracedInvoke<ShiftReconciliation>(
+          'sales_open_shift',
+          { openingCash },
+          { layer: 'IPC_ENTERPRISE', fallbackOnError: true },
+        );
       } catch {
         // fallback
       }
@@ -431,11 +453,15 @@ class EnterpriseClient {
   ): Promise<ShiftReconciliation> {
     if (isTauriRuntime()) {
       try {
-        return await invoke<ShiftReconciliation>('sales_blind_close_shift', {
-          shiftId,
-          actualPhysicalCash,
-          notes,
-        });
+        return await logCenter.tracedInvoke<ShiftReconciliation>(
+          'sales_blind_close_shift',
+          {
+            shiftId,
+            actualPhysicalCash,
+            notes,
+          },
+          { layer: 'IPC_ENTERPRISE', fallbackOnError: true },
+        );
       } catch {
         // fallback
       }
@@ -508,7 +534,11 @@ class EnterpriseClient {
   async listShiftReconciliations(): Promise<ShiftReconciliation[]> {
     if (isTauriRuntime()) {
       try {
-        return await invoke<ShiftReconciliation[]>('finance_list_reconciliations', { limit: 50 });
+        return await logCenter.tracedInvoke<ShiftReconciliation[]>(
+          'finance_list_reconciliations',
+          { limit: 50 },
+          { layer: 'IPC_ENTERPRISE', fallbackOnError: true },
+        );
       } catch {
         // fallback
       }
@@ -540,13 +570,17 @@ class EnterpriseClient {
     let approval: ApprovalRequest | null = null;
     if (isTauriRuntime()) {
       try {
-        const res = await invoke<{ status: string; approval_request?: ApprovalRequest }>('sales_check_interception', {
-          input: {
-            subtotal,
-            manual_discount_amount: manualDiscountAmount,
-            payload_json: JSON.stringify(payload),
+        const res = await logCenter.tracedInvoke<{ status: string; approval_request?: ApprovalRequest }>(
+          'sales_check_interception',
+          {
+            input: {
+              subtotal,
+              manual_discount_amount: manualDiscountAmount,
+              payload_json: JSON.stringify(payload),
+            },
           },
-        });
+          { layer: 'IPC_ENTERPRISE', fallbackOnError: true },
+        );
         if (res?.approval_request) {
           approval = res.approval_request;
         }
@@ -670,7 +704,11 @@ class EnterpriseClient {
     const local = this.load().approvals;
     if (isTauriRuntime()) {
       try {
-        const remote = await invoke<ApprovalRequest[]>('owner_list_approvals', { status: null });
+        const remote = await logCenter.tracedInvoke<ApprovalRequest[]>(
+          'owner_list_approvals',
+          { status: null },
+          { layer: 'IPC_ENTERPRISE', fallbackOnError: true },
+        );
         const byId = new Map<string, ApprovalRequest>();
         for (const r of remote) byId.set(r.id, r);
         for (const l of local) {
@@ -692,11 +730,15 @@ class EnterpriseClient {
   ): Promise<ApprovalRequest> {
     if (isTauriRuntime()) {
       try {
-        await invoke<ApprovalRequest>('owner_resolve_approval_remote', {
-          approvalId,
-          approved,
-          decisionNote,
-        });
+        await logCenter.tracedInvoke<ApprovalRequest>(
+          'owner_resolve_approval_remote',
+          {
+            approvalId,
+            approved,
+            decisionNote,
+          },
+          { layer: 'IPC_ENTERPRISE', fallbackOnError: true },
+        );
       } catch {
         // Fallback if approval was only in local KV
       }
@@ -1009,7 +1051,11 @@ class EnterpriseClient {
     const local = this.load().anomalies;
     if (isTauriRuntime()) {
       try {
-        const remote = await invoke<AnomalyFlag[]>('owner_list_anomalies', { status: null });
+        const remote = await logCenter.tracedInvoke<AnomalyFlag[]>(
+          'owner_list_anomalies',
+          { status: null },
+          { layer: 'IPC_ENTERPRISE', fallbackOnError: true },
+        );
         const byId = new Map<string, AnomalyFlag>();
         for (const r of remote) byId.set(r.id, r);
         for (const l of local) {
@@ -1026,7 +1072,11 @@ class EnterpriseClient {
   async runAnomalyScan(owner: PublicUser): Promise<AnomalyFlag[]> {
     if (isTauriRuntime()) {
       try {
-        const remoteFlags = await invoke<AnomalyFlag[]>('owner_run_anomaly_scan');
+        const remoteFlags = await logCenter.tracedInvoke<AnomalyFlag[]>(
+          'owner_run_anomaly_scan',
+          undefined,
+          { layer: 'IPC_ENTERPRISE', fallbackOnError: true },
+        );
         if (remoteFlags.length > 0) {
           return this.listAnomalies();
         }

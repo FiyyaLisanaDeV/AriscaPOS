@@ -175,6 +175,11 @@ pub fn run() {
             commands::delete_tax_input_vat,
             commands::get_app_kv,
             commands::set_app_kv,
+            commands::append_diagnostic_logs,
+            commands::list_diagnostic_logs,
+            commands::get_diagnostic_summary,
+            commands::clear_diagnostic_logs,
+            commands::run_backend_health_check,
             // Enterprise 4-Module Zero-Trust JWT & Anti-Fraud Commands
             enterprise_commands::enterprise_login_password,
             enterprise_commands::enterprise_login_pin,

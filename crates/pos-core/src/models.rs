@@ -400,3 +400,82 @@ pub struct FullReportsBundle {
     pub total_stock_valuation: Option<i64>,
     pub total_transactions: i64,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DiagnosticLogInput {
+    pub id: Option<String>,
+    pub trace_id: String,
+    pub timestamp: Option<String>,
+    pub level: String,
+    pub layer: String,
+    pub action_name: String,
+    pub ui_route: String,
+    pub user_id: Option<String>,
+    pub user_role: Option<String>,
+    pub duration_ms: i64,
+    pub status_code: String,
+    pub request_json: String,
+    pub response_json: String,
+    pub anomaly_detail: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DiagnosticLogRecord {
+    pub id: String,
+    pub store_id: String,
+    pub trace_id: String,
+    pub timestamp: String,
+    pub level: String,
+    pub layer: String,
+    pub action_name: String,
+    pub ui_route: String,
+    pub user_id: Option<String>,
+    pub user_role: Option<String>,
+    pub duration_ms: i64,
+    pub status_code: String,
+    pub request_json: String,
+    pub response_json: String,
+    pub anomaly_detail: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct DiagnosticLogQuery {
+    pub level: Option<String>,
+    pub layer: Option<String>,
+    pub status_code: Option<String>,
+    pub user_role: Option<String>,
+    pub only_anomalies: Option<bool>,
+    pub only_slow: Option<bool>,
+    pub search: Option<String>,
+    pub limit: Option<i64>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DiagnosticSummary {
+    pub total_logs: i64,
+    pub error_count: i64,
+    pub mismatch_count: i64,
+    pub fallback_count: i64,
+    pub slow_op_count: i64,
+    pub avg_duration_ms: i64,
+    pub dead_letter_count: i64,
+    pub pending_outbox_count: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct HealthCheckItem {
+    pub code: String,
+    pub title: String,
+    pub passed: bool,
+    pub severity: String,
+    pub detail: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct BackendHealthReport {
+    pub checked_at: String,
+    pub all_passed: bool,
+    pub passed_count: i64,
+    pub failed_count: i64,
+    pub items: Vec<HealthCheckItem>,
+}

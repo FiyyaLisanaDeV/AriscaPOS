@@ -67,6 +67,11 @@ commands.allow = [
   "delete_tax_input_vat",
   "get_app_kv",
   "set_app_kv",
+  "append_diagnostic_logs",
+  "list_diagnostic_logs",
+  "get_diagnostic_summary",
+  "clear_diagnostic_logs",
+  "run_backend_health_check",
   "enterprise_login_password",
   "enterprise_login_pin",
   "enterprise_logout"

@@ -35,13 +35,15 @@ export function LoginPage() {
     try {
       const user = await loginPromise;
       const targetHome =
-        user.role === 'KASIR'
-          ? '/cashier'
-          : user.role === 'ADMIN_STOK'
-            ? '/stock'
-            : user.role === 'ADMIN_KEUANGAN'
-              ? '/reports'
-              : '/';
+        user.role === 'DEV'
+          ? '/logs'
+          : user.role === 'KASIR'
+            ? '/cashier'
+            : user.role === 'ADMIN_STOK'
+              ? '/stock'
+              : user.role === 'ADMIN_KEUANGAN'
+                ? '/reports'
+                : '/';
       resetSession();
       resetNavHistory(targetHome);
       setUser(user);
@@ -242,6 +244,14 @@ export function LoginPage() {
                 >
                   <span className="text-xs font-bold text-[#1F7A5A]">Kasir Toko</span>
                   <span className="text-[10px] text-gray-500">Melayani Jualan</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void finishLogin(posApi.loginPassword('dev', 'dev12345'))}
+                  className="col-span-2 flex flex-col items-start rounded-xl bg-white p-2.5 text-left shadow-xs hover:ring-2 hover:ring-violet-600"
+                >
+                  <span className="text-xs font-bold text-violet-700">Developer / Diagnostik</span>
+                  <span className="text-[10px] text-gray-500">Log Center &amp; Self-Test (DEV)</span>
                 </button>
               </div>
             </div>

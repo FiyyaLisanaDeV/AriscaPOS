@@ -8,7 +8,7 @@ import type {
   TaxScheme,
   Transaction,
 } from '../../types/pos';
-import { invoke } from '@tauri-apps/api/core';
+import { logCenter } from '../diagnostics/logCenter';
 import { csvCell, downloadTextFile, escapeHtml, formatRp, isoToLocalDate } from '../../utils/format';
 import { printHtmlDocument } from '../hardware/printer';
 import { isTauriRuntime } from '../hardware/scanner';
@@ -448,7 +448,11 @@ class TaxAssistantClient {
   async hydrateFromSqlite(): Promise<void> {
     if (!isTauriRuntime() || this.hydrated) return;
     try {
-      const snap = await invoke<TaxLocalStore>('get_tax_snapshot');
+      const snap = await logCenter.tracedInvoke<TaxLocalStore>(
+        'get_tax_snapshot',
+        undefined,
+        { layer: 'IPC_TAX', fallbackOnError: true },
+      );
       if (snap && snap.profile) {
         this.save(snap);
         this.hydrated = true;
@@ -497,7 +501,11 @@ class TaxAssistantClient {
       updated_at: new Date().toISOString(),
     };
     if (isTauriRuntime()) {
-      await invoke('upsert_tax_profile', { profile: st.profile });
+      await logCenter.tracedInvoke(
+        'upsert_tax_profile',
+        { profile: st.profile },
+        { layer: 'IPC_TAX' },
+      );
     }
     this.save(st);
     await enterpriseApi.appendAudit(owner, 'OWNER', 'TAX_PROFILE_UPDATED', 'TAX_PROFILE', st.profile.store_id, st.profile.tax_scheme, old, st.profile);
@@ -524,9 +532,13 @@ class TaxAssistantClient {
       id: input.id || (existingIdx >= 0 ? st.payments[existingIdx].id : uid('01JTXP')),
     };
     if (isTauriRuntime()) {
-      await invoke('upsert_tax_payment', {
-        payment: { ...rec, store_id: owner.store_id, updated_at: new Date().toISOString() },
-      });
+      await logCenter.tracedInvoke(
+        'upsert_tax_payment',
+        {
+          payment: { ...rec, store_id: owner.store_id, updated_at: new Date().toISOString() },
+        },
+        { layer: 'IPC_TAX' },
+      );
     }
     if (existingIdx >= 0) st.payments[existingIdx] = rec;
     else st.payments.push(rec);
@@ -552,9 +564,13 @@ class TaxAssistantClient {
     const st = this.load();
     const rec: TaxInputVat = { ...input, id: uid('01JVIN') };
     if (isTauriRuntime()) {
-      await invoke('add_tax_input_vat', {
-        input: { ...rec, store_id: owner.store_id, created_at: new Date().toISOString() },
-      });
+      await logCenter.tracedInvoke(
+        'add_tax_input_vat',
+        {
+          input: { ...rec, store_id: owner.store_id, created_at: new Date().toISOString() },
+        },
+        { layer: 'IPC_TAX' },
+      );
     }
     st.input_vats.unshift(rec);
     this.save(st);
@@ -565,7 +581,7 @@ class TaxAssistantClient {
   async deleteInputVat(owner: PublicUser, id: string): Promise<void> {
     const st = this.load();
     if (isTauriRuntime()) {
-      await invoke('delete_tax_input_vat', { id });
+      await logCenter.tracedInvoke('delete_tax_input_vat', { id }, { layer: 'IPC_TAX' });
     }
     st.input_vats = st.input_vats.filter((v) => v.id !== id);
     this.save(st);

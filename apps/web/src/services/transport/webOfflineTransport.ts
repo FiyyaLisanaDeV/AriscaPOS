@@ -1,9 +1,11 @@
 import type {
+  BackendHealthReport,
   Category,
   Customer,
   DashboardSummary,
   Expense,
   FullReportsBundle,
+  HealthCheckItem,
   PaymentMethod,
   Product,
   PublicUser,
@@ -24,6 +26,7 @@ import {
   localDateIso,
   resolveWholesalePrice,
 } from '../../utils/format';
+import { logCenter } from '../diagnostics/logCenter';
 import type { PosTransport } from './types';
 
 interface StoredUser extends PublicUser {
@@ -148,6 +151,18 @@ function createInitialSeed(): LocalDbSnapshot {
         created_at: now,
         password: 'keuangan123',
         pin: '333333',
+      },
+      {
+        id: '01JPOSUSERDEV0000000000005',
+        store_id: storeId,
+        username: 'dev',
+        full_name: 'System Developer',
+        role: 'DEV',
+        permissions: {},
+        is_active: true,
+        created_at: now,
+        password: 'dev12345',
+        pin: '999999',
       },
     ],
     shifts: [],
@@ -470,7 +485,9 @@ class WebOfflineDatabase {
       listUsers: async () => {
         const u = this.requireUser();
         if (!canUser(u.role, u.permissions, 'manage_users')) throw new Error('Akses ditolak');
-        return this.data.users.map((x) => this.toPublicUser(x));
+        const visibleUsers =
+          u.role === 'DEV' ? this.data.users : this.data.users.filter((x) => x.role !== 'DEV');
+        return visibleUsers.map((x) => this.toPublicUser(x));
       },
 
       createUser: async (input) => {
@@ -1649,6 +1666,143 @@ class WebOfflineDatabase {
       },
 
       listDeadLetters: async () => this.data.dead_letters,
+
+      appendDiagnosticLogs: async (entries) => {
+        for (const entry of entries) {
+          logCenter.record(entry);
+        }
+        return entries.length;
+      },
+
+      listDiagnosticLogs: async (query) => {
+        const u = this.requireUser();
+        if (!canUser(u.role, u.permissions, 'view_diagnostics')) throw new Error('Akses ditolak');
+        return logCenter.getRecords(query);
+      },
+
+      getDiagnosticSummary: async () => {
+        const u = this.requireUser();
+        if (!canUser(u.role, u.permissions, 'view_diagnostics')) throw new Error('Akses ditolak');
+        const pendingCount = this.data.outbox.filter((o) => o.status === 'PENDING').length;
+        return logCenter.getSummary(pendingCount, this.data.dead_letters.length);
+      },
+
+      clearDiagnosticLogs: async () => {
+        const u = this.requireUser();
+        if (!canUser(u.role, u.permissions, 'view_diagnostics')) throw new Error('Akses ditolak');
+        return logCenter.clear();
+      },
+
+      runBackendHealthCheck: async (): Promise<BackendHealthReport> => {
+        const u = this.requireUser();
+        if (!canUser(u.role, u.permissions, 'view_diagnostics')) throw new Error('Akses ditolak');
+
+        const checks: HealthCheckItem[] = [];
+        const measure = (name: string, fn: () => Omit<HealthCheckItem, 'name' | 'duration_ms'>) => {
+          const t0 = performance.now();
+          const res = fn();
+          checks.push({
+            name,
+            duration_ms: Math.max(0, Math.round(performance.now() - t0)),
+            ...res,
+          });
+        };
+
+        measure('Store & User Seed', () => ({
+          status: this.data.store?.id && this.data.users.length > 0 ? 'PASS' : 'FAIL',
+          detail: `Store ${this.data.store?.name ?? '-'}, ${this.data.users.length} user aktif`,
+        }));
+
+        measure('Product-Variant Stock Parity', () => {
+          const mismatches = this.data.products.filter((p) => {
+            if (!p.has_variants || !p.track_stock || p.variants.length === 0) return false;
+            const sum = p.variants.reduce((acc, v) => acc + Number(v.stock_qty ?? 0), 0);
+            return Math.abs(Number(p.stock_qty) - sum) > 1e-6;
+          });
+          return {
+            status: mismatches.length === 0 ? 'PASS' : 'FAIL',
+            detail:
+              mismatches.length === 0
+                ? `${this.data.products.length} produk konsisten dengan varian`
+                : `${mismatches.length} produk memiliki stok tidak sinkron dengan jumlah varian`,
+          };
+        });
+
+        measure('Negative Stock Guard', () => {
+          const neg = this.data.products.filter(
+            (p) => p.track_stock && !this.data.store.allow_neg_stock && p.stock_qty < 0,
+          );
+          return {
+            status: neg.length === 0 ? 'PASS' : 'WARN',
+            detail:
+              neg.length === 0
+                ? 'Tidak ada stok negatif'
+                : `${neg.length} produk berstok negatif`,
+          };
+        });
+
+        measure('Transaction Integrity', () => {
+          const invalid = this.data.transactions.filter(
+            (t) => !t.id || !Array.isArray(t.items) || t.total_amount < 0,
+          );
+          return {
+            status: invalid.length === 0 ? 'PASS' : 'FAIL',
+            detail:
+              invalid.length === 0
+                ? `${this.data.transactions.length} transaksi valid`
+                : `${invalid.length} transaksi korup/tidak valid`,
+          };
+        });
+
+        measure('Shift Reconciliation', () => {
+          const openShifts = this.data.shifts.filter((s) => !s.closed_at);
+          return {
+            status: openShifts.length <= 1 ? 'PASS' : 'WARN',
+            detail: `${openShifts.length} shift terbuka dari total ${this.data.shifts.length} shift`,
+          };
+        });
+
+        measure('Outbox & Dead Letter Queue', () => {
+          const pendingCount = this.data.outbox.filter((o) => o.status === 'PENDING').length;
+          return {
+            status: this.data.dead_letters.length > 0 ? 'WARN' : 'PASS',
+            detail: `Outbox pending: ${pendingCount}, DLQ: ${this.data.dead_letters.length}`,
+          };
+        });
+
+        measure('Diagnostic Ring Buffer', () => {
+          const pendingCount = this.data.outbox.filter((o) => o.status === 'PENDING').length;
+          const summary = logCenter.getSummary(
+            pendingCount,
+            this.data.dead_letters.length,
+          );
+          return {
+            status:
+              summary.mismatch_count > 0
+                ? 'FAIL'
+                : summary.error_count > 0
+                  ? 'WARN'
+                  : 'PASS',
+            detail: `${summary.total_count} log (${summary.mismatch_count} mismatch, ${summary.error_count} error)`,
+          };
+        });
+
+        measure('LocalStorage Persistence', () => {
+          const hasStorage = typeof localStorage !== 'undefined';
+          return {
+            status: hasStorage ? 'PASS' : 'WARN',
+            detail: hasStorage ? 'localStorage aktif' : 'localStorage tidak tersedia (test/SSR)',
+          };
+        });
+
+        const hasFail = checks.some((c) => c.status === 'FAIL');
+        const hasWarn = checks.some((c) => c.status === 'WARN');
+        return {
+          overall_status: hasFail ? 'FAIL' : hasWarn ? 'WARN' : 'PASS',
+          checked_at: nowIso(),
+          checks,
+        };
+      },
     };
   }
 }

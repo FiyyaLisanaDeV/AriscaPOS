@@ -354,7 +354,7 @@ export function ProductFormPage() {
                   canManagePricing ? 'sm:grid-cols-6' : 'sm:grid-cols-4'
                 }`}
               >
-                <input
+                <div className="col-span-2 sm:col-span-2"><label className="mb-1 block text-[11px] font-bold text-gray-600">Nama Varian</label><input
                   placeholder="Nama Varian (mis. 14 Oz)"
                   value={v.variant_name}
                   onChange={(e) =>
@@ -363,10 +363,10 @@ export function ProductFormPage() {
                     )
                   }
                   className="kasmini-input col-span-2 sm:col-span-2 text-xs"
-                />
+                /></div>
                 {canManagePricing && (
                   <>
-                    <CurrencyInput
+                    <div><label className="mb-1 block text-[11px] font-bold text-gray-600">Harga Modal</label><CurrencyInput
                       aria-label={`Harga modal varian ${v.variant_name || idx + 1}`}
                       placeholder="Modal"
                       value={v.cost_price}
@@ -376,8 +376,8 @@ export function ProductFormPage() {
                         )
                       }
                       className="kasmini-input text-xs font-bold text-gray-700"
-                    />
-                    <CurrencyInput
+                    /></div>
+                    <div><label className="mb-1 block text-[11px] font-bold text-gray-600">Harga Jual</label><CurrencyInput
                       aria-label={`Harga jual varian ${v.variant_name || idx + 1}`}
                       placeholder="Harga Jual"
                       value={v.sell_price}
@@ -387,10 +387,10 @@ export function ProductFormPage() {
                         )
                       }
                       className="kasmini-input text-xs font-extrabold text-[#1F7A5A]"
-                    />
+                    /></div>
                   </>
                 )}
-                <input
+                <div><label className="mb-1 block text-[11px] font-bold text-gray-600">Stok</label><input
                   type="number"
                   placeholder="Stok"
                   value={v.stock_qty}
@@ -400,7 +400,7 @@ export function ProductFormPage() {
                     )
                   }
                   className="kasmini-input text-xs"
-                />
+                /></div>
                 <button
                   type="button"
                   onClick={() => setVariants((prev) => prev.filter((_, i) => i !== idx))}
@@ -655,14 +655,14 @@ export function ProductFormPage() {
           }}
           className="space-y-4"
         >
-          <input
+          <div><label className="mb-1 block text-[11px] font-bold text-gray-600">Nama Kategori Baru</label><input
             required
             value={newCatName}
             onChange={(e) => setNewCatName(e.target.value)}
             placeholder="Nama kategori baru..."
             className="kasmini-input"
             autoFocus
-          />
+          /></div>
           <button type="submit" className="w-full rounded-full bg-[#134E3E] py-3 text-sm font-bold text-white">
             Simpan
           </button>

@@ -1,5 +1,5 @@
-import { invoke } from '@tauri-apps/api/core';
 import type { Store, Transaction } from '../../types/pos';
+import { logCenter } from '../diagnostics/logCenter';
 import {
   buildReceiptPrintHtml,
   buildWhatsAppReceiptCaption,
@@ -35,7 +35,12 @@ export function getAndroidNativeBridge(): AriscaNativeBridge | null {
 export function printCurrentPage(title = 'Laporan Arisca POS'): 'android-print' | 'browser' {
   const native = getAndroidNativeBridge();
   if (native && typeof native.printCurrentPage === 'function') {
-    if (native.printCurrentPage(title)) {
+    const printCurrentPageNative = native.printCurrentPage;
+    if (
+      logCenter.traceNativeBridge('printCurrentPage', { title }, () =>
+        printCurrentPageNative.call(native, title),
+      )
+    ) {
       return 'android-print';
     }
   }
@@ -48,7 +53,12 @@ export function printCurrentPage(title = 'Laporan Arisca POS'): 'android-print' 
 export function printHtmlDocument(title: string, html: string): 'android-print' | 'browser' {
   const native = getAndroidNativeBridge();
   if (native && typeof native.printHtml === 'function') {
-    if (native.printHtml(title, html)) {
+    const printHtmlNative = native.printHtml;
+    if (
+      logCenter.traceNativeBridge('printHtml', { title }, () =>
+        printHtmlNative.call(native, title, html),
+      )
+    ) {
       return 'android-print';
     }
   }
@@ -66,9 +76,12 @@ export function printHtmlDocument(title: string, html: string): 'android-print' 
 export async function listThermalPrinters(): Promise<ThermalPrinterDevice[]> {
   if (isTauriRuntime()) {
     try {
-      const printers = await invoke<
+      const printers = await logCenter.tracedInvoke<
         Array<{ name: string; interface_type?: string; identifier?: string }>
-      >('plugin:thermal-printer|list_thermal_printers');
+      >('plugin:thermal-printer|list_thermal_printers', undefined, {
+        layer: 'HARDWARE',
+        fallbackOnError: true,
+      });
       if (Array.isArray(printers) && printers.length > 0) {
         return printers.map((p) => {
           const iface = (p.interface_type ?? 'bluetooth').toLowerCase();
@@ -101,20 +114,24 @@ export async function printThermalText(
 ): Promise<{ mode: 'thermal' | 'android-print' | 'browser' }> {
   if (isTauriRuntime() && printerName && !printerName.startsWith('Browser')) {
     try {
-      await invoke('plugin:thermal-printer|print_thermal_printer', {
-        printJobRequest: {
-          printer: printerName,
-          sections: [
-            { Text: { text: receiptText, styles: null } },
-            { Cut: { mode: 'partial', feed: 3 } },
-          ],
-          options: {
-            code_page: 0,
-            use_gbk: false,
+      await logCenter.tracedInvoke(
+        'plugin:thermal-printer|print_thermal_printer',
+        {
+          printJobRequest: {
+            printer: printerName,
+            sections: [
+              { Text: { text: receiptText, styles: null } },
+              { Cut: { mode: 'partial', feed: 3 } },
+            ],
+            options: {
+              code_page: 0,
+              use_gbk: false,
+            },
+            paper_size: paperWidth >= 80 ? 'Mm80' : 'Mm58',
           },
-          paper_size: paperWidth >= 80 ? 'Mm80' : 'Mm58',
         },
-      });
+        { layer: 'HARDWARE', fallbackOnError: true },
+      );
       return { mode: 'thermal' };
     } catch {
       // Fall back to Android PrintManager or Browser print dialog
@@ -125,12 +142,20 @@ export async function printThermalText(
   const native = getAndroidNativeBridge();
   if (native) {
     if (htmlFallback && typeof native.printHtml === 'function') {
-      if (native.printHtml(jobTitle, htmlFallback)) {
+      const printHtmlNative = native.printHtml;
+      if (
+        logCenter.traceNativeBridge('printHtml', { jobTitle }, () =>
+          printHtmlNative.call(native, jobTitle, htmlFallback),
+        )
+      ) {
         return { mode: 'android-print' };
       }
     }
     if (typeof native.printReceipt === 'function') {
-      const ok = native.printReceipt(jobTitle, receiptText, paperWidth);
+      const printReceiptNative = native.printReceipt;
+      const ok = logCenter.traceNativeBridge('printReceipt', { jobTitle, paperWidth }, () =>
+        printReceiptNative.call(native, jobTitle, receiptText, paperWidth),
+      );
       if (ok) {
         return { mode: 'android-print' };
       }
@@ -178,7 +203,12 @@ export async function shareReceiptImageWhatsApp(
   // 1. Android Native Bridge: attaches crisp PNG image + WhatsApp caption directly
   const native = getAndroidNativeBridge();
   if (native && typeof native.shareWhatsAppImage === 'function') {
-    const res = native.shareWhatsAppImage(title, caption, rendered.base64, rendered.filename);
+    const shareImgNative = native.shareWhatsAppImage;
+    const res = logCenter.traceNativeBridge(
+      'shareWhatsAppImage',
+      { title, filename: rendered.filename },
+      () => shareImgNative.call(native, title, caption, rendered.base64, rendered.filename),
+    );
     if (res === 'shared_image') return 'shared_image';
   }
 

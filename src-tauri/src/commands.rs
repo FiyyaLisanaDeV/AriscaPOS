@@ -6,9 +6,10 @@ use core_domain::auth::EnterpriseRole;
 use pos_core::escpos::{build_queue_ticket_escpos, build_receipt_escpos, build_shipping_label_escpos, format_receipt_text};
 use pos_core::hlc::{generate_awb_code, generate_ean13_from_seed, now_iso};
 use pos_core::models::{
-    Category, Customer, DashboardSummary, Expense, FullReportsBundle, PaymentMethod, Product,
-    PublicUser, Shift, ShippingLabel, StockMovement, Store, Transaction, TransactionStatusCounts,
-    WholesaleTier,
+    BackendHealthReport, Category, Customer, DashboardSummary, DiagnosticLogInput,
+    DiagnosticLogQuery, DiagnosticLogRecord, DiagnosticSummary, Expense, FullReportsBundle,
+    PaymentMethod, Product, PublicUser, Shift, ShippingLabel, StockMovement, Store, Transaction,
+    TransactionStatusCounts, WholesaleTier,
 };
 use pos_core::rbac::{Permission, Role, require_permission};
 use pos_core::DomainError;
@@ -28,6 +29,7 @@ fn map_to_enterprise_role(role: Role) -> EnterpriseRole {
         Role::AdminStok => EnterpriseRole::AdminStok,
         Role::AdminKeuangan => EnterpriseRole::AdminKeuangan,
         Role::Kasir | Role::Manager => EnterpriseRole::Kasir,
+        Role::Dev => EnterpriseRole::Dev,
     }
 }
 
@@ -759,4 +761,52 @@ pub async fn set_app_kv(state: State<'_, AppState>, key: String, value_json: Str
     let ctx = state.current_ctx()?;
     let db = state.db.clone();
     run_blocking(move || db.set_app_kv(&ctx, &key, &value_json)).await
+}
+
+// ── SYSTEM DIAGNOSTICS & LOG CENTER (DEV ROLE) ──────────────────────────────
+#[tauri::command]
+pub async fn append_diagnostic_logs(
+    state: State<'_, AppState>,
+    entries: Vec<DiagnosticLogInput>,
+) -> CmdResult<usize> {
+    let store_id = state
+        .current_ctx()
+        .map(|c| c.store_id)
+        .unwrap_or_else(|_| "01JPOSSTOREARISCAPLASTIK01".to_string());
+    let db = state.db.clone();
+    run_blocking(move || db.append_diagnostic_logs(&store_id, &entries)).await
+}
+
+#[tauri::command]
+pub async fn list_diagnostic_logs(
+    state: State<'_, AppState>,
+    query: Option<DiagnosticLogQuery>,
+) -> CmdResult<Vec<DiagnosticLogRecord>> {
+    let ctx = state.current_ctx()?;
+    let db = state.db.clone();
+    let q = query.unwrap_or_default();
+    run_blocking(move || db.list_diagnostic_logs(&ctx, q)).await
+}
+
+#[tauri::command]
+pub async fn get_diagnostic_summary(state: State<'_, AppState>) -> CmdResult<DiagnosticSummary> {
+    let ctx = state.current_ctx()?;
+    let db = state.db.clone();
+    run_blocking(move || db.get_diagnostic_summary(&ctx)).await
+}
+
+#[tauri::command]
+pub async fn clear_diagnostic_logs(state: State<'_, AppState>) -> CmdResult<()> {
+    let ctx = state.current_ctx()?;
+    let db = state.db.clone();
+    run_blocking(move || db.clear_diagnostic_logs(&ctx)).await
+}
+
+#[tauri::command]
+pub async fn run_backend_health_check(
+    state: State<'_, AppState>,
+) -> CmdResult<BackendHealthReport> {
+    let ctx = state.current_ctx()?;
+    let db = state.db.clone();
+    run_blocking(move || db.run_backend_health_check(&ctx)).await
 }

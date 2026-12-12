@@ -149,4 +149,11 @@ export const tauriTransport: PosTransport = {
   configureSyncUrl: (url, apiToken) =>
     call('configure_sync_url', { url, apiToken: apiToken ?? null }),
   listDeadLetters: () => call('list_dead_letters'),
+
+  // Diagnostics (DEV)
+  appendDiagnosticLogs: (entries) => call('append_diagnostic_logs', { entries }),
+  listDiagnosticLogs: (query) => call('list_diagnostic_logs', { query: query ?? null }),
+  getDiagnosticSummary: () => call('get_diagnostic_summary'),
+  clearDiagnosticLogs: () => call('clear_diagnostic_logs'),
+  runBackendHealthCheck: () => call('run_backend_health_check'),
 };

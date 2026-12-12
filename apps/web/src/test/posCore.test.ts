@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { logCenter, redactPayload } from '../services/diagnostics/logCenter';
 import {
   enterpriseApi,
   evaluateCostingLocal,
@@ -424,5 +425,84 @@ describe('KASMINI STOK POS Core & Offline Transport', () => {
     expect(usePosStore.getState().user).toBeNull();
     expect(usePosStore.getState().cart.length).toBe(0);
     expect(usePosStore.getState().dashboard).toBeNull();
+  });
+
+  it('enforces DEV-only view_diagnostics RBAC, hides dev from OWNER listUsers, and runs 8 health checks', async () => {
+    expect(canUser('DEV', undefined, 'view_diagnostics')).toBe(true);
+    expect(canUser('OWNER', undefined, 'view_diagnostics')).toBe(false);
+    expect(canUser('MANAGER', undefined, 'view_diagnostics')).toBe(false);
+    expect(canUser('KASIR', undefined, 'view_diagnostics')).toBe(false);
+    expect(canUser('ADMIN_STOK', undefined, 'view_diagnostics')).toBe(false);
+    expect(canUser('ADMIN_KEUANGAN', undefined, 'view_diagnostics')).toBe(false);
+
+    // OWNER must not see DEV account in listUsers and must be denied diagnostics
+    await webOfflineTransport.loginPassword('owner', 'owner123');
+    const ownerUsers = await webOfflineTransport.listUsers();
+    expect(ownerUsers.some((u) => u.role === 'DEV')).toBe(false);
+    await expect(webOfflineTransport.listDiagnosticLogs()).rejects.toThrow('Akses ditolak');
+
+    // DEV logs in cleanly, sees DEV in listUsers, and can run 8 health checks
+    const devUser = await webOfflineTransport.loginPassword('dev', 'dev12345');
+    expect(devUser.role).toBe('DEV');
+    expect(devUser.id).toBe('01JPOSUSERDEV0000000000005');
+    const devUsers = await webOfflineTransport.listUsers();
+    expect(devUsers.some((u) => u.role === 'DEV')).toBe(true);
+
+    const report = await webOfflineTransport.runBackendHealthCheck();
+    expect(report.checks.length).toBe(8);
+    expect(['PASS', 'WARN', 'FAIL']).toContain(report.overall_status);
+  });
+
+  it('redacts sensitive payload keys and truncates large base64 payloads', () => {
+    const bigBase64 = `data:image/png;base64,${'A'.repeat(600)}`;
+    const redacted = redactPayload({
+      username: 'dev',
+      password: 'secret-value',
+      nested: {
+        owner_pin: '123456',
+        apiToken: 'tok-xyz',
+        clientSecret: 'sec-abc',
+        photo: bigBase64,
+      },
+    }) as Record<string, unknown>;
+
+    expect(redacted.username).toBe('dev');
+    expect(redacted.password).toBe('[REDACTED]');
+    const nested = redacted.nested as Record<string, unknown>;
+    expect(nested.owner_pin).toBe('[REDACTED]');
+    expect(nested.apiToken).toBe('[REDACTED]');
+    expect(nested.clientSecret).toBe('[REDACTED]');
+    expect(String(nested.photo)).toMatch(/^\[LARGE_PAYLOAD /);
+  });
+
+  it('correlates a UI success toast after a backend error/fallback into a VISUAL_BACKEND_MISMATCH record', async () => {
+    logCenter.clear();
+    const instrumented = logCenter.createInstrumentedTransport({
+      ...webOfflineTransport,
+      upsertProduct: async () => {
+        throw new Error('Simulated SQLite constraint failure');
+      },
+    });
+
+    await expect(
+      instrumented.upsertProduct({
+        name: 'Produk Uji',
+        unit: 'pcs',
+        has_variants: false,
+        track_stock: true,
+        stock_qty: 5,
+        cost_price: 1000,
+        sell_price: 2000,
+      }),
+    ).rejects.toThrow('Simulated SQLite constraint failure');
+
+    // UI mistakenly shows a success toast right after backend failure
+    usePosStore.getState().showToast('Produk berhasil disimpan', 'success');
+
+    const mismatches = logCenter.getRecords({ level: 'MISMATCH' });
+    expect(mismatches.length).toBe(1);
+    expect(mismatches[0].status_code).toBe('VISUAL_BACKEND_MISMATCH');
+    expect(mismatches[0].visual_expected).toContain('Produk berhasil disimpan');
+    expect(mismatches[0].backend_actual).toContain('BACKEND_ERROR');
   });
 });

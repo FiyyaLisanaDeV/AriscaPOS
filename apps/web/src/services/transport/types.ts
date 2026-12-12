@@ -1,8 +1,13 @@
 import type {
+  BackendHealthReport,
   Category,
   CheckoutRequest,
   Customer,
   DashboardSummary,
+  DiagnosticLogInput,
+  DiagnosticLogQuery,
+  DiagnosticLogRecord,
+  DiagnosticSummary,
   Expense,
   ExpenseCategory,
   FullReportsBundle,
@@ -169,4 +174,11 @@ export interface PosTransport {
   getSyncUrl?(): Promise<string>;
   configureSyncUrl(url: string, apiToken?: string): Promise<void>;
   listDeadLetters(): Promise<Array<Record<string, string>>>;
+
+  // Diagnostics (DEV)
+  appendDiagnosticLogs(entries: DiagnosticLogInput[]): Promise<number>;
+  listDiagnosticLogs(query?: DiagnosticLogQuery): Promise<DiagnosticLogRecord[]>;
+  getDiagnosticSummary(): Promise<DiagnosticSummary>;
+  clearDiagnosticLogs(): Promise<number>;
+  runBackendHealthCheck(): Promise<BackendHealthReport>;
 }

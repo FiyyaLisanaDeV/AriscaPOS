@@ -1,5 +1,6 @@
 import { AlertTriangle, RotateCcw } from 'lucide-react';
 import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { logCenter } from '../services/diagnostics/logCenter';
 
 interface ErrorBoundaryState {
   hasError: boolean;
@@ -18,6 +19,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, ErrorBound
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error('[Arisca POS ErrorBoundary]', error, info.componentStack);
+    logCenter.recordReactCrash(error, info.componentStack);
   }
 
   render() {

@@ -525,19 +525,19 @@ export function SettingsPage({ initialSection = 'hub' }: { initialSection?: Sett
               <Cloud className="h-4 w-4" /> Konfigurasi Sync Server LAN (Multi-Kasir)
             </h2>
             <div className="space-y-2">
-              <input
+              <div><label className="mb-1 block text-[11px] font-bold text-gray-600">Alamat Server Sync LAN</label><input
                 value={syncUrl}
                 onChange={(e) => setSyncUrl(e.target.value)}
                 placeholder="http://192.168.1.10:8787"
                 className="kasmini-input font-mono text-xs"
-              />
-              <input
+              /></div>
+              <div><label className="mb-1 block text-[11px] font-bold text-gray-600">Token Keamanan LAN (opsional)</label><input
                 type="password"
                 value={syncToken}
                 onChange={(e) => setSyncToken(e.target.value)}
                 placeholder="Token Keamanan LAN (KASMINI_SYNC_TOKEN — opsional)"
                 className="kasmini-input font-mono text-xs"
-              />
+              /></div>
             </div>
             <div className="grid grid-cols-2 gap-2">
               <button
@@ -816,16 +816,16 @@ export function SettingsPage({ initialSection = 'hub' }: { initialSection?: Sett
             }}
             className="space-y-3"
           >
-            <input required placeholder="Nama Lengkap" value={newFullName} onChange={(e) => setNewFullName(e.target.value)} className="kasmini-input" />
-            <input required placeholder="Username" value={newUsername} onChange={(e) => setNewUsername(e.target.value)} className="kasmini-input" />
-            <select value={newRole} onChange={(e) => setNewRole(e.target.value as Role)} className="kasmini-input font-semibold text-xs">
+            <div><label className="mb-1 block text-[11px] font-bold text-gray-600">Nama Lengkap</label><input required placeholder="Nama Lengkap" value={newFullName} onChange={(e) => setNewFullName(e.target.value)} className="kasmini-input" /></div>
+            <div><label className="mb-1 block text-[11px] font-bold text-gray-600">Username (untuk login)</label><input required placeholder="Username" value={newUsername} onChange={(e) => setNewUsername(e.target.value)} className="kasmini-input" /></div>
+            <div><label className="mb-1 block text-[11px] font-bold text-gray-600">Peran / Jabatan</label><select value={newRole} onChange={(e) => setNewRole(e.target.value as Role)} className="kasmini-input font-semibold text-xs">
               <option value="KASIR">Kasir Toko — Melayani Pembeli &amp; Cetak Struk</option>
               <option value="ADMIN_STOK">Staf Gudang — Kelola Barang &amp; Stock Opname</option>
               <option value="ADMIN_KEUANGAN">Bagian Keuangan — Lihat Laporan &amp; Pajak Saja</option>
               <option value="OWNER">Pemilik Toko — Akses Penuh (Modal, Harga &amp; Izin PIN)</option>
-            </select>
-            <input required minLength={6} type="password" placeholder="Password (min. 6 karakter)" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className="kasmini-input" />
-            <input type="text" inputMode="numeric" placeholder="PIN Cepat 6 Digit (Opsional)" value={newPin} onChange={(e) => setNewPin(e.target.value)} className="kasmini-input" />
+            </select></div>
+            <div><label className="mb-1 block text-[11px] font-bold text-gray-600">Password (min. 6 karakter)</label><input required minLength={6} type="password" placeholder="Password (min. 6 karakter)" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className="kasmini-input" /></div>
+            <div><label className="mb-1 block text-[11px] font-bold text-gray-600">PIN Cepat 6 Digit (Opsional)</label><input type="text" inputMode="numeric" placeholder="PIN Cepat 6 Digit (Opsional)" value={newPin} onChange={(e) => setNewPin(e.target.value)} className="kasmini-input" /></div>
             <button type="submit" className="w-full rounded-full bg-[#134E3E] py-3 text-sm font-bold text-white">
               Simpan Staff
             </button>
@@ -853,14 +853,14 @@ export function SettingsPage({ initialSection = 'hub' }: { initialSection?: Sett
             }}
             className="space-y-3"
           >
-            <input required placeholder="Nama Lengkap" value={editFullName} onChange={(e) => setEditFullName(e.target.value)} className="kasmini-input" />
-            <select value={editRole} onChange={(e) => setEditRole(e.target.value as Role)} className="kasmini-input font-semibold text-xs">
+            <div><label className="mb-1 block text-[11px] font-bold text-gray-600">Nama Lengkap</label><input required placeholder="Nama Lengkap" value={editFullName} onChange={(e) => setEditFullName(e.target.value)} className="kasmini-input" /></div>
+            <div><label className="mb-1 block text-[11px] font-bold text-gray-600">Peran / Jabatan</label><select value={editRole} onChange={(e) => setEditRole(e.target.value as Role)} className="kasmini-input font-semibold text-xs">
               <option value="KASIR">KASIR</option>
               <option value="ADMIN_STOK">ADMIN_STOK</option>
               <option value="ADMIN_KEUANGAN">ADMIN_KEUANGAN (Read-Only)</option>
               <option value="OWNER">OWNER</option>
-            </select>
-            <input type="text" inputMode="numeric" placeholder="Reset PIN 6 Digit (Kosongkan jika tidak ubah)" value={editPin} onChange={(e) => setEditPin(e.target.value)} className="kasmini-input" />
+            </select></div>
+            <div><label className="mb-1 block text-[11px] font-bold text-gray-600">Reset PIN 6 Digit (kosongkan jika tidak diubah)</label><input type="text" inputMode="numeric" placeholder="Reset PIN 6 Digit (Kosongkan jika tidak ubah)" value={editPin} onChange={(e) => setEditPin(e.target.value)} className="kasmini-input" /></div>
             <label className="inline-flex items-center gap-2 text-xs font-bold text-gray-800 cursor-pointer">
               <input type="checkbox" checked={editActive} onChange={(e) => setEditActive(e.target.checked)} className="h-4 w-4 rounded accent-[#134E3E]" />
               Akun Aktif (dapat login)
@@ -926,16 +926,16 @@ export function SettingsPage({ initialSection = 'hub' }: { initialSection?: Sett
               setNewPmName('');
               showToast('Metode bayar ditambahkan');
             }}
-            className="kasmini-card flex gap-2 p-4"
+            className="kasmini-card flex items-end gap-2 p-4"
           >
-            <input
+            <div className="flex-1"><label className="mb-1 block text-[11px] font-bold text-gray-600">Nama Metode Bayar</label><input
               required
               value={newPmName}
               onChange={(e) => setNewPmName(e.target.value)}
               placeholder="Contoh: Transfer BRI"
               className="kasmini-input flex-1"
-            />
-            <select
+            /></div>
+            <div><label className="mb-1 block text-[11px] font-bold text-gray-600">Jenis</label><select
               value={newPmKind}
               onChange={(e) => setNewPmKind(e.target.value as PaymentMethod['kind'])}
               className="rounded-xl bg-[#F2F4F5] px-3 text-xs font-bold"
@@ -944,7 +944,7 @@ export function SettingsPage({ initialSection = 'hub' }: { initialSection?: Sett
               <option value="QRIS">QRIS</option>
               <option value="TRANSFER">TRANSFER</option>
               <option value="EWALLET">EWALLET</option>
-            </select>
+            </select></div>
             <button type="submit" className="flex items-center gap-1 rounded-xl bg-[#134E3E] px-4 text-xs font-bold text-white">
               <Plus className="h-4 w-4" /> Tambah
             </button>
@@ -977,8 +977,8 @@ export function SettingsPage({ initialSection = 'hub' }: { initialSection?: Sett
             <div className="flex items-center gap-2 text-sm font-extrabold text-[#134E3E]">
               <KeyRound className="h-4 w-4" /> Perbarui Password Akun
             </div>
-            <input type="password" required placeholder="Password Lama" value={oldPw} onChange={(e) => setOldPw(e.target.value)} className="kasmini-input" />
-            <input type="password" required minLength={6} placeholder="Password Baru (min. 6 karakter)" value={newPw} onChange={(e) => setNewPw(e.target.value)} className="kasmini-input" />
+            <div><label className="mb-1 block text-[11px] font-bold text-gray-600">Password Lama</label><input type="password" required placeholder="Password Lama" value={oldPw} onChange={(e) => setOldPw(e.target.value)} className="kasmini-input" /></div>
+            <div><label className="mb-1 block text-[11px] font-bold text-gray-600">Password Baru (min. 6 karakter)</label><input type="password" required minLength={6} placeholder="Password Baru (min. 6 karakter)" value={newPw} onChange={(e) => setNewPw(e.target.value)} className="kasmini-input" /></div>
             <button type="submit" className="w-full rounded-full bg-[#134E3E] py-3 text-sm font-bold text-white">
               Simpan Password Baru
             </button>

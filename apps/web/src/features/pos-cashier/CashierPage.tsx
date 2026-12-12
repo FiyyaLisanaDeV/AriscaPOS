@@ -2052,7 +2052,7 @@ export function CashierPage() {
           }}
           className="space-y-3"
         >
-          <input
+          <div><label className="mb-1 block text-[11px] font-bold text-gray-600">Nama Pembeli / Nama Kios</label><input
             required
             placeholder="Nama Pembeli / Nama Kios"
             value={quickCustName}
@@ -2060,13 +2060,13 @@ export function CashierPage() {
             className="kasmini-input"
             autoFocus
             data-autofocus="true"
-          />
-          <input
+          /></div>
+          <div><label className="mb-1 block text-[11px] font-bold text-gray-600">Nomor HP / WhatsApp (Opsional)</label><input
             placeholder="Nomor HP / WhatsApp (Opsional)"
             value={quickCustPhone}
             onChange={(e) => setQuickCustPhone(e.target.value)}
             className="kasmini-input"
-          />
+          /></div>
           <button type="submit" className="w-full rounded-full bg-[#134E3E] py-3 text-sm font-bold text-white">
             Simpan &amp; Pilih Pembeli
           </button>

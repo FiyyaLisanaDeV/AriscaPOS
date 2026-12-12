@@ -1,4 +1,5 @@
 import {
+  Activity,
   BarChart3,
   BookOpenCheck,
   Boxes,
@@ -25,6 +26,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { logCenter } from '../services/diagnostics/logCenter';
 import { posApi } from '../services/transport';
 import { triggerHaptic } from '../services/hardware/haptics';
 import { usePosStore } from '../stores/usePosStore';
@@ -71,6 +73,7 @@ const NAV_ITEMS: NavEntry[] = [
   },
   { label: 'PENGATURAN TOKO', to: '/settings', icon: Settings, perm: 'manage_settings' },
   { label: 'KELOLA KARYAWAN', to: '/security', icon: Shield, perm: 'manage_users' },
+  { label: 'LOG CENTER', to: '/logs', icon: Activity, perm: 'view_diagnostics' },
   { label: 'GANTI SANDI', to: '/change-password', icon: KeyRound },
 ];
 
@@ -132,6 +135,20 @@ export function AppShell({ drawerOpen, onCloseDrawer, children }: AppShellProps)
 
   // Floating tooltip pill for collapsed desktop sidebar (never clipped, never shifts layout)
   const [floatingTip, setFloatingTip] = useState<{ label: string; top: number } | null>(null);
+  const [diagAlertCount, setDiagAlertCount] = useState<number>(() =>
+    user?.role === 'DEV' ? logCenter.getAlertCount() : 0,
+  );
+
+  useEffect(() => {
+    if (user?.role !== 'DEV') {
+      setDiagAlertCount(0);
+      return;
+    }
+    setDiagAlertCount(logCenter.getAlertCount());
+    return logCenter.subscribe(() => {
+      setDiagAlertCount(logCenter.getAlertCount());
+    });
+  }, [user?.role]);
 
   // Record every distinct visited route so the Header Back button always knows the exact previous page
   useEffect(() => {
@@ -302,7 +319,14 @@ export function AppShell({ drawerOpen, onCloseDrawer, children }: AppShellProps)
                   {!collapsed && <span className="truncate">{label}</span>}
                 </span>
                 {!collapsed && (
-                  <ChevronRight className={`h-4 w-4 shrink-0 ${active ? 'opacity-90' : 'opacity-45'}`} />
+                  <span className="flex items-center gap-1.5 shrink-0">
+                    {item.to === '/logs' && user?.role === 'DEV' && diagAlertCount > 0 && (
+                      <span className="rounded-full bg-rose-500 px-1.5 py-0.5 text-[10px] font-extrabold text-white">
+                        {diagAlertCount}
+                      </span>
+                    )}
+                    <ChevronRight className={`h-4 w-4 shrink-0 ${active ? 'opacity-90' : 'opacity-45'}`} />
+                  </span>
                 )}
               </Link>
             </div>

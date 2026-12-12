@@ -1,4 +1,4 @@
-export type Role = 'OWNER' | 'MANAGER' | 'KASIR' | 'ADMIN_STOK' | 'ADMIN_KEUANGAN';
+export type Role = 'OWNER' | 'MANAGER' | 'KASIR' | 'ADMIN_STOK' | 'ADMIN_KEUANGAN' | 'DEV';
 
 export type PermissionKey =
   | 'view_dashboard_all'
@@ -23,7 +23,8 @@ export type PermissionKey =
   | 'manage_costing'
   | 'manage_pricing'
   | 'view_audit_fraud'
-  | 'finance_readonly';
+  | 'finance_readonly'
+  | 'view_diagnostics';
 
 export type CostingScope = 'GLOBAL' | 'UNIT' | 'CATEGORY' | 'CATEGORY_UNIT' | 'PRODUCT' | 'VARIANT';
 export type PricingModel = 'PERCENTAGE_MARKUP' | 'FIXED_MARGIN_RP' | 'TARGET_GROSS_MARGIN_PCT';
@@ -596,4 +597,86 @@ export interface CheckoutRequest {
   payments?: CheckoutPaymentLeg[];
   discount_override_pin?: string;
   discount_approval_id?: string;
+}
+
+export type DiagnosticLevel = 'INFO' | 'WARN' | 'ERROR' | 'MISMATCH';
+
+export type DiagnosticLayer =
+  | 'TRANSPORT'
+  | 'IPC_ENTERPRISE'
+  | 'IPC_TAX'
+  | 'HARDWARE'
+  | 'UI_RUNTIME'
+  | 'HEALTH_CHECK';
+
+export interface DiagnosticLogInput {
+  id?: string;
+  trace_id: string;
+  timestamp?: string;
+  layer: DiagnosticLayer;
+  action: string;
+  level: DiagnosticLevel;
+  status_code: string;
+  duration_ms?: number | null;
+  ui_route?: string | null;
+  user_id?: string | null;
+  user_role?: string | null;
+  request_json?: string | null;
+  response_json?: string | null;
+  error_message?: string | null;
+  visual_expected?: string | null;
+  backend_actual?: string | null;
+}
+
+export interface DiagnosticLogRecord {
+  id: string;
+  trace_id: string;
+  timestamp: string;
+  layer: DiagnosticLayer;
+  action: string;
+  level: DiagnosticLevel;
+  status_code: string;
+  duration_ms: number | null;
+  ui_route: string | null;
+  user_id: string | null;
+  user_role: string | null;
+  request_json: string | null;
+  response_json: string | null;
+  error_message: string | null;
+  visual_expected: string | null;
+  backend_actual: string | null;
+}
+
+export interface DiagnosticLogQuery {
+  level?: string | null;
+  layer?: string | null;
+  user_role?: string | null;
+  status_code?: string | null;
+  min_duration_ms?: number | null;
+  search?: string | null;
+  limit?: number | null;
+}
+
+export interface DiagnosticSummary {
+  total_count: number;
+  mismatch_count: number;
+  error_count: number;
+  warn_count: number;
+  slow_count: number;
+  avg_duration_ms: number;
+  outbox_pending: number;
+  dead_letter_count: number;
+}
+
+export interface HealthCheckItem {
+  name: string;
+  status: 'PASS' | 'WARN' | 'FAIL';
+  duration_ms: number;
+  detail: string;
+}
+
+export interface BackendHealthReport {
+  overall_status: 'PASS' | 'WARN' | 'FAIL';
+  checked_at: string;
+  checks: HealthCheckItem[];
 }

@@ -11,6 +11,7 @@ pub enum EnterpriseRole {
     AdminStok,
     AdminKeuangan,
     Owner,
+    Dev,
 }
 
 impl EnterpriseRole {
@@ -20,6 +21,7 @@ impl EnterpriseRole {
             EnterpriseRole::AdminStok => "ADMIN_STOK",
             EnterpriseRole::AdminKeuangan => "ADMIN_KEUANGAN",
             EnterpriseRole::Owner => "OWNER",
+            EnterpriseRole::Dev => "DEV",
         }
     }
 
@@ -29,6 +31,7 @@ impl EnterpriseRole {
             "ADMIN_STOK" => Ok(EnterpriseRole::AdminStok),
             "ADMIN_KEUANGAN" => Ok(EnterpriseRole::AdminKeuangan),
             "OWNER" => Ok(EnterpriseRole::Owner),
+            "DEV" => Ok(EnterpriseRole::Dev),
             other => Err(DomainError::Validation(format!("Role enterprise tidak valid: {other}"))),
         }
     }
@@ -43,6 +46,14 @@ impl EnterpriseRole {
                 EnterpriseModule::Stock,
                 EnterpriseModule::Finance,
                 EnterpriseModule::Owner,
+            ],
+            EnterpriseRole::Dev => &[
+                EnterpriseModule::Auth,
+                EnterpriseModule::Sales,
+                EnterpriseModule::Stock,
+                EnterpriseModule::Finance,
+                EnterpriseModule::Owner,
+                EnterpriseModule::System,
             ],
         }
     }
@@ -155,7 +166,10 @@ impl JwtAuthority {
 
     pub fn authorize_sales(&self, token: &str) -> DomainResult<SalesSession> {
         let claims = self.verify_token(token)?;
-        if matches!(claims.role, EnterpriseRole::Kasir | EnterpriseRole::Owner) {
+        if matches!(
+            claims.role,
+            EnterpriseRole::Kasir | EnterpriseRole::Owner | EnterpriseRole::Dev
+        ) {
             Ok(SalesSession(claims))
         } else {
             Err(DomainError::Forbidden(format!(
@@ -167,7 +181,10 @@ impl JwtAuthority {
 
     pub fn authorize_stock(&self, token: &str) -> DomainResult<StockSession> {
         let claims = self.verify_token(token)?;
-        if matches!(claims.role, EnterpriseRole::AdminStok | EnterpriseRole::Owner) {
+        if matches!(
+            claims.role,
+            EnterpriseRole::AdminStok | EnterpriseRole::Owner | EnterpriseRole::Dev
+        ) {
             Ok(StockSession(claims))
         } else {
             Err(DomainError::Forbidden(format!(
@@ -181,7 +198,7 @@ impl JwtAuthority {
         let claims = self.verify_token(token)?;
         if matches!(
             claims.role,
-            EnterpriseRole::AdminKeuangan | EnterpriseRole::Owner
+            EnterpriseRole::AdminKeuangan | EnterpriseRole::Owner | EnterpriseRole::Dev
         ) {
             Ok(FinanceReadOnlySession(claims))
         } else {
@@ -194,7 +211,7 @@ impl JwtAuthority {
 
     pub fn authorize_owner(&self, token: &str) -> DomainResult<OwnerSession> {
         let claims = self.verify_token(token)?;
-        if claims.role == EnterpriseRole::Owner {
+        if matches!(claims.role, EnterpriseRole::Owner | EnterpriseRole::Dev) {
             Ok(OwnerSession(claims))
         } else {
             Err(DomainError::Forbidden(format!(

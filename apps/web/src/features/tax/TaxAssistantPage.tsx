@@ -968,34 +968,34 @@ export function TaxAssistantPage() {
         size="lg"
       >
         <form onSubmit={handleAddInputVat} className="space-y-3">
-          <input
+          <div><label className="mb-1 block text-[11px] font-bold text-gray-600">Nomor Seri Faktur Pajak (NSFP)</label><input
             required
             placeholder="Nomor Seri Faktur Pajak (NSFP)"
             value={vatInvNo}
             onChange={(e) => setVatInvNo(e.target.value)}
             className="kasmini-input font-mono text-xs"
-          />
-          <input
+          /></div>
+          <div><label className="mb-1 block text-[11px] font-bold text-gray-600">Nama Supplier / Distributor</label><input
             required
             placeholder="Nama Supplier / Distributor"
             value={vatSupplier}
             onChange={(e) => setVatSupplier(e.target.value)}
             className="kasmini-input text-xs"
-          />
+          /></div>
           <div className="grid grid-cols-2 gap-2.5">
-            <input
+            <div><label className="mb-1 block text-[11px] font-bold text-gray-600">NPWP Supplier</label><input
               placeholder="NPWP Supplier"
               value={vatNpwp}
               onChange={(e) => setVatNpwp(e.target.value)}
               className="kasmini-input font-mono text-xs"
-            />
-            <input
+            /></div>
+            <div><label className="mb-1 block text-[11px] font-bold text-gray-600">Tanggal Faktur</label><input
               type="date"
               required
               value={vatDate}
               onChange={(e) => setVatDate(e.target.value)}
               className="kasmini-input text-xs"
-            />
+            /></div>
           </div>
           <div className="grid grid-cols-2 gap-2.5">
             <div>
@@ -1038,12 +1038,12 @@ export function TaxAssistantPage() {
             />
             Dapat dikreditkan terhadap PPN Keluaran
           </label>
-          <input
+          <div><label className="mb-1 block text-[11px] font-bold text-gray-600">Catatan (Opsional)</label><input
             placeholder="Catatan (Opsional)"
             value={vatNotes}
             onChange={(e) => setVatNotes(e.target.value)}
             className="kasmini-input text-xs"
-          />
+          /></div>
           <button type="submit" className="w-full rounded-full bg-[#134E3E] py-3 text-sm font-extrabold text-white">
             Simpan Faktur PPN Masukan
           </button>

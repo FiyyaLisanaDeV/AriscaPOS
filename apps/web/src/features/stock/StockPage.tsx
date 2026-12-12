@@ -664,25 +664,25 @@ export function StockPage() {
               <label htmlFor="stok-from" className="block text-[10px] font-semibold text-gray-500">
                 Dari Tanggal
               </label>
-              <input
+              <div><label className="mb-1 block text-[11px] font-bold text-gray-600">Dari Tanggal</label><input
                 id="stok-from"
                 type="date"
                 value={dateFrom}
                 onChange={(e) => setDateFrom(e.target.value)}
                 className="w-full bg-transparent text-xs font-bold text-gray-900"
-              />
+              /></div>
             </div>
             <div className="kasmini-card px-3.5 py-2.5">
               <label htmlFor="stok-to" className="block text-[10px] font-semibold text-gray-500">
                 Sampai Tanggal
               </label>
-              <input
+              <div><label className="mb-1 block text-[11px] font-bold text-gray-600">Sampai Tanggal</label><input
                 id="stok-to"
                 type="date"
                 value={dateTo}
                 onChange={(e) => setDateTo(e.target.value)}
                 className="w-full bg-transparent text-xs font-bold text-gray-900"
-              />
+              /></div>
             </div>
           </div>
 
@@ -1195,12 +1195,12 @@ export function StockPage() {
             </div>
 
             <div className="kasmini-card p-3.5">
-              <input
+              <div><label className="mb-1 block text-[11px] font-bold text-gray-600">Keterangan Opname</label><input
                 value={opnameSessionNote}
                 onChange={(e) => setOpnameSessionNote(e.target.value)}
                 placeholder="Keterangan opname (contoh: Cek Stok Rutin Akhir Minggu Rak Depan)..."
                 className="kasmini-input text-xs font-semibold"
-              />
+              /></div>
             </div>
 
             {/* Kartu Mobile Stock Opname (Nyaman Diisi 1 Tangan Tanpa Geser Samping) */}

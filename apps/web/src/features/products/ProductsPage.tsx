@@ -503,13 +503,13 @@ export function ProductsPage() {
           }}
           className="space-y-4"
         >
-          <input
+          <div><label className="mb-1 block text-[11px] font-bold text-gray-600">Nama Kategori</label><input
             required
             value={editCatName}
             onChange={(e) => setEditCatName(e.target.value)}
             className="kasmini-input"
             autoFocus
-          />
+          /></div>
           <button type="submit" className="w-full rounded-full bg-[#134E3E] py-3 text-sm font-bold text-white">
             Simpan Perubahan
           </button>

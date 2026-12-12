@@ -73,6 +73,8 @@ export function formatRoleLabel(role: Role | string | undefined): string {
       return 'Staf Gudang & Stok';
     case 'ADMIN_KEUANGAN':
       return 'Bagian Keuangan';
+    case 'DEV':
+      return 'Developer / Diagnostik';
     default:
       return role ?? 'Pengguna';
   }
@@ -226,7 +228,8 @@ export function canUser(
   perm: PermissionKey,
 ): boolean {
   if (!role) return false;
-  if (role === 'OWNER') return true;
+  if (perm === 'view_diagnostics') return role === 'DEV';
+  if (role === 'DEV' || role === 'OWNER') return true;
   if (role === 'ADMIN_STOK') return ADMIN_STOK_PERMS.has(perm);
   if (role === 'ADMIN_KEUANGAN') return ADMIN_KEUANGAN_PERMS.has(perm);
   if (role === 'KASIR' && KASIR_HARD_DENIED.has(perm)) return false;

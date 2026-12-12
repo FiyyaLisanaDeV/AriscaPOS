@@ -23,6 +23,9 @@ const ExpensesPage = lazy(() =>
 const FraudAuditPage = lazy(() =>
   import('./features/fraud-audit/FraudAuditPage').then((m) => ({ default: m.FraudAuditPage })),
 );
+const LogCenterPage = lazy(() =>
+  import('./features/diagnostics/LogCenterPage').then((m) => ({ default: m.LogCenterPage })),
+);
 const ProductFormPage = lazy(() =>
   import('./features/products/ProductFormPage').then((m) => ({ default: m.ProductFormPage })),
 );
@@ -102,13 +105,15 @@ export function App() {
         return false;
       }
       const roleHome =
-        user.role === 'KASIR'
-          ? '/cashier'
-          : user.role === 'ADMIN_STOK'
-            ? '/stock'
-            : user.role === 'ADMIN_KEUANGAN'
-              ? '/reports'
-              : '/';
+        user.role === 'DEV'
+          ? '/logs'
+          : user.role === 'KASIR'
+            ? '/cashier'
+            : user.role === 'ADMIN_STOK'
+              ? '/stock'
+              : user.role === 'ADMIN_KEUANGAN'
+                ? '/reports'
+                : '/';
       if (location.pathname === roleHome) {
         return false;
       }
@@ -153,6 +158,7 @@ export function App() {
           <Route path="/tax" element={<GuardedRoute perm={['view_reports', 'finance_readonly']}><TaxAssistantPage /></GuardedRoute>} />
           <Route path="/costing" element={<GuardedRoute perm={['manage_costing', 'manage_pricing']}><CostingEnginePage /></GuardedRoute>} />
           <Route path="/fraud-audit" element={<GuardedRoute perm={['view_audit_fraud', 'finance_readonly']}><FraudAuditPage /></GuardedRoute>} />
+          <Route path="/logs" element={<GuardedRoute perm="view_diagnostics"><LogCenterPage /></GuardedRoute>} />
           <Route path="/settings" element={<GuardedRoute perm="manage_settings"><SettingsPage /></GuardedRoute>} />
           <Route path="/settings/staff" element={<GuardedRoute perm="manage_users"><SettingsPage initialSection="staff" /></GuardedRoute>} />
           <Route path="/staff" element={<GuardedRoute perm="manage_users"><SettingsPage initialSection="staff" /></GuardedRoute>} />
